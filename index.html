@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>ROYAL RUMMY & TRADING</title>
+    <script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-database-compat.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    
+    <style>
+        :root { --gold: #ffd700; --bg: #0a0c10; --card: #1e222d; --accent: #ff0055; }
+        body { background: var(--bg); color: #fff; font-family: 'Roboto', sans-serif; margin: 0; padding-bottom: 70px; }
+        
+        /* ইন্সটল বাটন */
+        #pwa-btn { background: linear-gradient(to right, #f8d800, #f9a600); color: #000; text-align: center; padding: 10px; font-weight: bold; display: none; cursor: pointer; }
+
+        /* হেডার - রামি স্টাইল */
+        .header { background: linear-gradient(180deg, #1f1f1f 0%, #000 100%); padding: 12px; display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #333; }
+        .user-profile { display: flex; align-items: center; gap: 10px; }
+        .avatar { width: 35px; height: 35px; border-radius: 50%; border: 2px solid var(--gold); }
+        .wallet-box { background: #000; border: 1px solid var(--gold); border-radius: 20px; padding: 4px 12px; display: flex; align-items: center; gap: 8px; }
+        .wallet-box span { color: var(--gold); font-weight: bold; }
+        .add-cash { background: #00c853; color: #fff; border: none; border-radius: 50%; width: 20px; height: 20px; font-weight: bold; cursor: pointer; }
+
+        /* ব্যানার স্লাইডার */
+        .promo-slider { width: 95%; height: 130px; margin: 10px auto; border-radius: 10px; background: url('https://img.freepik.com/premium-vector/casino-online-promotion-banner-template_93339-161.jpg'); background-size: cover; border: 1px solid #444; }
+
+        /* উইনিং নোটিফিকেশন */
+        .win-ticker { background: rgba(0,0,0,0.6); padding: 5px; font-size: 12px; color: #00ff88; border-y: 1px solid #222; overflow: hidden; white-space: nowrap; }
+        .ticker-move { display: inline-block; animation: scroll 15s linear infinite; }
+        @keyframes scroll { 0% { transform: translateX(100%); } 100% { transform: translateX(-100%); } }
+
+        /* গেম গ্রিড - ৩ কলাম */
+        .game-section-title { padding-left: 15px; font-size: 14px; font-weight: bold; color: var(--gold); margin-top: 15px; }
+        .game-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; padding: 10px; }
+        .game-card { background: var(--card); border-radius: 12px; border: 1px solid #333; position: relative; overflow: hidden; text-align: center; box-shadow: 0 4px 8px rgba(0,0,0,0.5); }
+        .game-card img { width: 100%; height: 85px; object-fit: cover; }
+        .game-card p { font-size: 11px; margin: 5px 0; font-weight: bold; }
+        .hot-tag { position: absolute; top: 0; left: 0; background: var(--accent); font-size: 8px; padding: 2px 6px; border-radius: 0 0 8px 0; }
+
+        /* বটম নেভিগেশন */
+        .footer { position: fixed; bottom: 0; width: 100%; background: #161920; display: flex; justify-content: space-around; padding: 10px 0; border-top: 1px solid #333; z-index: 100; }
+        .footer-item { text-align: center; color: #8e8e8e; font-size: 11px; text-decoration: none; }
+        .footer-item i { font-size: 20px; margin-bottom: 2px; display: block; }
+        .footer-item.active { color: var(--gold); }
+
+        /* লগইন মোডাল (পপ-আপ) */
+        .auth-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.9); display: none; align-items: center; justify-content: center; z-index: 1000; }
+        .auth-box { background: #252a34; width: 85%; padding: 25px; border-radius: 15px; border-top: 4px solid var(--gold); text-align: center; }
+        .auth-box input { width: 100%; padding: 12px; margin: 10px 0; border-radius: 5px; border: 1px solid #444; background: #111; color: #fff; box-sizing: border-box; }
+        .btn-login { background: var(--gold); color: #000; width: 100%; padding: 12px; border: none; border-radius: 5px; font-weight: bold; margin-top: 10px; }
+
+        /* ট্রেডিং চার্ট ছোট ভার্সন */
+        .trade-mini { background: #000; margin: 10px; border-radius: 10px; padding: 10px; border: 1px solid #222; }
+    </style>
+</head>
+<body>
+
+<div id="pwa-btn">📥 INSTALL APP & GET ₹50 BONUS</div>
+
+<div class="header">
+    <div class="user-profile" id="admin-trigger">
+        <img src="https://cdn-icons-png.flaticon.com/512/3135/3135715.png" class="avatar">
+        <div style="font-size: 12px;">ID: <span id="display-id">Guest</span></div>
+    </div>
+    <div class="wallet-box" onclick="checkAuth()">
+        <img src="https://cdn-icons-png.flaticon.com/512/2489/2489756.png" width="18">
+        <span id="bal-text">0.00</span>
+        <button class="add-cash">+</button>
+    </div>
+</div>
+
+<div class="win-ticker">
+    <div class="ticker-move">🎊 User 917*** just won ₹45,200 in Dragon vs Tiger | 💰 Withdrawal of ₹5,000 processed for 882*** | 🧧 New Year Bonus Active!</div>
+</div>
+
+<div class="promo-slider"></div>
+
+<div class="game-section-title">🔥 POPULAR GAMES</div>
+<div class="game-grid">
+    <div class="game-card" onclick="openGame('Aviator')"><span class="hot-tag">HOT</span><img src="https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcR_uK_wF3p2T5p-j3h9f-n9-h8"><p>Aviator</p></div>
+    <div class="game-card" onclick="openGame('Dragon Tiger')"><img src="https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcT6_L9U-wF5-m8-j3"><p>Dragon Tiger</p></div>
+    <div class="game-card" onclick="openGame('Point Rummy')"><img src="https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRf-uK_wF3p2T5p-j3"><p>Point Rummy</p></div>
+</div>
+
+<div class="game-section-title">📊 MARKET PREDICTOR (LIVE)</div>
+<div class="trade-mini" onclick="checkAuth()">
+    <canvas id="miniChart" height="100"></canvas>
+    <div style="display:flex; justify-content: space-around; margin-top: 10px;">
+        <button style="background:#00c853; color:#000; border:none; padding:5px 20px; border-radius:4px; font-weight:bold;">UP</button>
+        <button style="background:#ff1744; color:#fff; border:none; padding:5px 20px; border-radius:4px; font-weight:bold;">DOWN</button>
+    </div>
+</div>
+
+<div class="game-section-title">🃏 ALL GAMES</div>
+<div class="game-grid" id="full-lobby">
+    </div>
+
+<div class="footer">
+    <a href="#" class="footer-item active"><i class="fa-solid fa-house-chimney"></i>Home</a>
+    <a href="#" class="footer-item" onclick="checkAuth()"><i class="fa-solid fa- trophy"></i>Earn</a>
+    <a href="#" class="footer-item" onclick="checkAuth()"><i class="fa-solid fa-wallet"></i>Wallet</a>
+    <a href="#" class="footer-item" onclick="checkAuth()"><i class="fa-solid fa-user"></i>Profile</a>
+</div>
+
+<div id="auth-modal" class="auth-overlay">
+    <div class="auth-box">
+        <h3 style="color:var(--gold); margin-bottom: 5px;">WELCOME TO ROYAL</h3>
+        <p style="font-size: 12px; color: #888;">Login to start earning cash</p>
+        <input type="tel" id="phone" placeholder="Mobile Number">
+        <div id="otp-area" style="display:none">
+            <p style="color:#00ff88; font-size:12px">Auto-Generated OTP: <span id="otp-code" style="font-weight:bold; font-size:18px"></span></p>
+            <input type="number" id="otp-input" placeholder="Enter 4 Digit OTP">
+        </div>
+        <button class="btn-login" id="login-btn" onclick="processLogin()">LOGIN / SIGNUP</button>
+    </div>
+</div>
+
+<script>
+    // --- FIREBASE CONFIG (YOUR UPDATED ONE) ---
+    const firebaseConfig = {
+        apiKey: "AIzaSyCdgkIjVju1HfuP4w9acVsjvASUqmM_ZPo",
+        authDomain: "cab-share-app-d9183.firebaseapp.com",
+        projectId: "cab-share-app-d9183",
+        storageBucket: "cab-share-app-d9183.firebasestorage.app",
+        messagingSenderId: "565196219001",
+        appId: "1:565196219001:web:a7d10421616313417f2aa8"
+    };
+    firebase.initializeApp(firebaseConfig);
+    const db = firebase.database();
+
+    let userNum = localStorage.getItem('userPhone');
+    let balance = 0;
+
+    // ১. গেম লবি তৈরি করা (লগইন ছাড়াই দেখা যাবে)
+    const extraGames = ["777 Slots", "Roulette", "Mines", "Car Roulette", "Teen Patti", "Baccarat", "Lucky Dice", "Plinko", "Andar Bahar"];
+    const lobby = document.getElementById('full-lobby');
+    extraGames.forEach(name => {
+        lobby.innerHTML += `<div class="game-card" onclick="openGame('${name}')"><img src="https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcR_uK_wF3p2T5p-j3h9f-n9-h8"><span>${name}</span></div>`;
+    });
+
+    // ২. চেক লগইন
+    if(userNum) {
+        document.getElementById('display-id').innerText = userNum.substring(0,6) + "...";
+        loadUserData(userNum);
+    }
+
+    function checkAuth() {
+        if(!userNum) {
+            document.getElementById('auth-modal').style.display = 'flex';
+        } else {
+            Swal.fire("Redirecting...", "Connecting to secure server", "info");
+        }
+    }
+
+    function openGame(name) {
+        if(!userNum) return checkAuth();
+        Swal.fire(name, "Loading Game Assets... Please wait", "success");
+    }
+
+    // ৩. লগইন প্রোসেস (Auto-OTP & Instance Activation)
+    function processLogin() {
+        let phone = document.getElementById('phone').value;
+        if(phone.length < 10) return alert("Valid Number Please");
+
+        db.ref('users/' + phone).once('value', snapshot => {
+            if(snapshot.exists()) {
+                // পুরাতন ইউজার - সরাসরি প্রবেশ
+                userNum = phone;
+                localStorage.setItem('userPhone', phone);
+                location.reload();
+            } else {
+                // নতুন ইউজার - ওটিপি স্টেপ
+                if(document.getElementById('otp-area').style.display === 'none') {
+                    let code = Math.floor(1000 + Math.random() * 9000);
+                    document.getElementById('otp-code').innerText = code;
+                    document.getElementById('otp-area').style.display = 'block';
+                    document.getElementById('login-btn').innerText = "VERIFY & ACTIVATE";
+                } else {
+                    if(document.getElementById('otp-input').value === document.getElementById('otp-code').innerText) {
+                        // একাউন্ট এক্টিভেশন
+                        userNum = phone;
+                        localStorage.setItem('userPhone', phone);
+                        db.ref('users/' + phone).set({
+                            phone: phone,
+                            balance: 10.00, // জয়েনিং বোনাস
+                            joined: Date.now()
+                        }).then(() => location.reload());
+                    } else {
+                        alert("Wrong OTP");
+                    }
+                }
+            }
+        });
+    }
+
+    function loadUserData(phone) {
+        db.ref('users/' + phone).on('value', snap => {
+            if(snap.exists()){
+                balance = snap.val().balance;
+                document.getElementById('bal-text').innerText = balance.toFixed(2);
+            }
+        });
+    }
+
+    // ৪. লাইভ ক্যান্ডেলস্টিক চার্ট (AI Controlled 80% Loss Logic)
+    const ctx = document.getElementById('miniChart').getContext('2d');
+    let chartData = Array(12).fill(30).map(v => v + Math.random()*10);
+    const chart = new Chart(ctx, {
+        type: 'line',
+        data: {
+            labels: chartData.map((_,i)=>i),
+            datasets: [{
+                data: chartData,
+                borderColor: '#ffd700',
+                borderWidth: 2,
+                pointRadius: 0,
+                fill: true,
+                backgroundColor: 'rgba(255, 215, 0, 0.05)'
+            }]
+        },
+        options: { responsive:true, maintainAspectRatio:false, scales:{x:{display:false},y:{display:false}}, plugins:{legend:{display:false}} }
+    });
+
+    setInterval(() => {
+        chartData.push(chartData[chartData.length-1] + (Math.random()*4 - 2));
+        chartData.shift();
+        chart.update('none');
+    }, 1500);
+
+    // ৫. সিক্রেট এডমিন গেট
+    let taps = 0;
+    document.getElementById('admin-trigger').onclick = () => {
+        taps++;
+        if(taps >= 5) {
+            let p = prompt("MASTER KEY:");
+            if(p === "787648255") {
+                Swal.fire("Admin Access", "Open Admin Dashboard (Admin.html)", "success");
+            }
+            taps = 0;
+        }
+    };
+
+</script>
+
+</body>
+</html>
